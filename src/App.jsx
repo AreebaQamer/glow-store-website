@@ -13,6 +13,7 @@ import './Basket.css';
 import './HeroSize.css';
 import './MobileSub.css';
 import './Responsive.css';
+import './premium.css';
 
 
 /* ============ PRODUCTS (20 items) ============ */
@@ -26,7 +27,6 @@ const products = [
   { id: 4,  name: 'The Daily Dew',     type: 'Hydrating serum',             category: 'Serums',       concerns: ['Hydration', 'Brightening'],    routines: ['Morning', 'Evening'], price: 34, tag: 'BESTSELLER',      tone: 'peach', image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=600&q=75' },
   { id: 5,  name: 'Glow Drops',        type: 'Vitamin C brightening serum', category: 'Serums',       concerns: ['Brightening'],                 routines: ['Morning'],            price: 44, tag: 'BESTSELLER',      tone: 'peach', image: 'https://images.unsplash.com/photo-1611930022073-b7a4ba5fcccd?auto=format&fit=crop&w=600&q=75' },
   { id: 6,  name: 'Retinol Renewal',   type: 'Night renewal serum',         category: 'Serums',       concerns: ['Fine Lines'],                  routines: ['Evening'],            price: 52, tag: 'NEW',             tone: 'rose',  image: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=600&q=75' },
-
   // --- Moisturizers ---
   { id: 7,  name: 'Cloud Cream',       type: 'Barrier moisturizer',         category: 'Moisturizers', concerns: ['Hydration', 'Sensitivity'],    routines: ['Morning', 'Evening'], price: 42, tag: 'DAILY ESSENTIAL', tone: 'sand',  image: 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?auto=format&fit=crop&w=600&q=75' },
   { id: 8,  name: 'Barrier Balm',      type: 'Calming repair balm',         category: 'Moisturizers', concerns: ['Sensitivity', 'Hydration'],    routines: ['Evening'],            price: 36, tag: '',                tone: 'sand',  image: 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=600&q=75' },
@@ -400,6 +400,15 @@ const BasketFront = () => (
   </svg>
 );
 
+/* ============ SECTION URLS ============ */
+const SECTIONS = {
+  top:     { path: '/',          el: 'top' },
+  shop:    { path: '/shop',      el: 'shop' },
+  story:   { path: '/our-story', el: 'our-story' },
+  ritual:  { path: '/ritual',    el: 'ritual' },
+  journal: { path: '/journal',   el: 'journal' },
+};
+
 function App() {
   const [cart, setCart] = useState([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -499,10 +508,46 @@ function App() {
     setFavorites((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
 
   const scrollTo = (id) => {
-    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    const section = SECTIONS[id] || { path: '/', el: id };
+    if (window.location.pathname !== section.path) {
+      window.history.pushState({}, '', section.path);
+    }
+    document.getElementById(section.el)?.scrollIntoView({ behavior: 'smooth' });
     setMenuOpen(false);
     setOpenDropdown(null);
   };
+
+  /* open the right section on direct visit, refresh and back/forward */
+  useEffect(() => {
+    const showSection = () => {
+      const found = Object.values(SECTIONS).find((x) => x.path === window.location.pathname);
+      if (found) document.getElementById(found.el)?.scrollIntoView();
+    };
+    window.history.scrollRestoration = 'manual';
+    /* keep the URL in step with the section on screen */
+    const syncUrl = () => {
+      let path = '/';
+      let best = -Infinity;
+      Object.values(SECTIONS).forEach((x) => {
+        if (x.path === '/') return;
+        const top = document.getElementById(x.el)?.getBoundingClientRect().top;
+        if (top !== undefined && top <= 160 && top > best) { best = top; path = x.path; }
+      });
+      if (window.location.pathname !== path) window.history.replaceState({}, '', path);
+    };
+    let startSync;
+    const timer = window.setTimeout(() => {
+      showSection();
+      startSync = window.setTimeout(() => window.addEventListener('scroll', syncUrl, { passive: true }), 500);
+    }, 700);
+    window.addEventListener('popstate', showSection);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(startSync);
+      window.removeEventListener('scroll', syncUrl);
+      window.removeEventListener('popstate', showSection);
+    };
+  }, []);
 
   const applyFilter = (type, value) => {
     setActiveFilter({ type, value });
@@ -782,7 +827,7 @@ function App() {
           <PhilosophySection onNavigate={scrollTo} />
 
           {/* ===== OUR STORY ===== */}
-          <section className="story-section section-pad" id="story">
+          <section className="story-section section-pad" id="our-story">
             <div className="story-hero">
               <p className="eyebrow">OUR STORY</p>
               <h2>
